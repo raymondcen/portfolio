@@ -6,8 +6,10 @@ photos:
   - src: ../../assets/about/post_hike_brunch.jpg
   - src: ../../assets/about/osu_football_game.jpeg
   - src: ../../assets/about/marys_peak_sunset.jpg
+  - src: ../../assets/about/osu_basketball_court.jpeg
   - src: ../../assets/about/group_walk_sunset.jpg
   - src: ../../assets/about/bald_hill.jpg
+  - src: ../../assets/about/arcteryx_beanie_selfie.jpg
 currently:
   listening:
     title: "Waiting..."
