@@ -1,0 +1,25 @@
+# Architecture decision records
+
+Why the site is built the way it is. Current behavior is in [design.md](../design.md). Records 0001 to 0019 were moved out of inline comments on 2026-12-25, so their date is when they were recorded, not when the decision was made.
+
+- [0000. Record architecture decisions](0000-record-architecture-decisions.md)
+- [0001. Inline all CSS](0001-inline-all-css.md)
+- [0002. Store dates as YYYY-MM strings](0002-store-dates-as-year-month-strings.md)
+- [0003. Use the file name as the entry id](0003-use-file-name-as-entry-id.md)
+- [0004. Prepare project images before they are shown](0004-prepare-project-images-before-showing.md)
+- [0005. Animate color changes with a constant-speed diagonal wash](0005-animate-color-with-constant-speed-wash.md)
+- [0006. Share one wash edge between a link and its icon](0006-share-one-wash-edge-between-link-and-icon.md)
+- [0007. Keep the email address out of the HTML](0007-keep-email-out-of-html.md)
+- [0008. Keep content usable without JavaScript](0008-keep-content-usable-without-javascript.md)
+- [0009. Size the header and footer from CSS variables](0009-size-header-and-footer-from-variables.md)
+- [0010. Hide alt text while images load](0010-hide-alt-text-while-images-load.md)
+- [0011. Limit the carousel dots to five](0011-limit-carousel-dots-to-five.md)
+- [0012. Show carousel arrows on hover or focus-visible](0012-show-carousel-arrows-on-focus-visible.md)
+- [0013. Size the bio panel from the photo](0013-size-bio-panel-from-photo.md)
+- [0014. Scroll overflowing strip text on hover with a transform](0014-scroll-overflowing-strip-text-on-hover.md)
+- [0015. Loop overflowing strip text on mobile](0015-loop-overflowing-strip-text-on-mobile.md)
+- [0016. Poll now-playing and keep the last good track](0016-poll-now-playing-and-keep-last-good-track.md)
+- [0017. Store the last track in KV](0017-store-last-track-in-kv.md)
+- [0018. Limit the effect of Spotify and KV failures](0018-limit-spotify-and-kv-failures.md)
+- [0019. Hold the tapped accordion row in place](0019-hold-tapped-accordion-row-in-place.md)
+- [0020. Ban comments with a ratcheted script](0020-ban-comments-with-a-ratchet.md)
