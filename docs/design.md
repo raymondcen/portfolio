@@ -46,7 +46,7 @@ Sitemap: `/`, `/experience`, `/projects`, `/resume`, `/about`, `/resume.pdf`, `/
 | **Cloudflare Registrar** | Domain purchase at cost. Same account as Workers, so DNS and the SSL certificate configure automatically when the custom domain is added to the Worker. |
 | **Cloudflare Web Analytics** | Visitor counts and referrers (useful for seeing whether recruiters arrive from LinkedIn or a resume link). Enabled from the Cloudflare dashboard. No cookies and no banner required. |
 | **Cloudflare Email Routing** | Forwards a `@rcen.dev` alias to the personal inbox, so the personal address never appears on the site. If the alias draws spam, disable it and create a new one. Free, same account. See "Email spam protection" in section 4. |
-| **GitHub Actions** | One workflow (`.github/workflows/ci.yml`) on pull requests and pushes to `main`, on the Node version in `.nvmrc` (22): `npm ci`, `npx astro check` (type-checks content collections), `npm run build` (catches build errors before Cloudflare deploys) and Lighthouse CI (`@lhci/cli@0.15.x autorun`). `lighthouserc.json` runs every page in `dist` 3 times with the desktop preset and warns, without failing, below these scores: performance 0.9, accessibility 0.95, best practices 0.9, SEO 0.9. Reports go to temporary public storage. Deployment itself is handled by Cloudflare, not Actions. |
+| **GitHub Actions** | One workflow (`.github/workflows/ci.yml`) on pull requests and pushes to `main`, on the Node version in `.nvmrc` (22): `npm ci`, `npm run lint:comments` (fails on new inline comments, see [ADR 0020](adr/0020-ban-comments-with-a-ratchet.md)), `npx astro check` (type-checks content collections), `npm run build` (catches build errors before Cloudflare deploys) and Lighthouse CI (`@lhci/cli@0.15.x autorun`). `lighthouserc.json` runs every page in `dist` 3 times with the desktop preset and warns, without failing, below these scores: performance 0.9, accessibility 0.95, best practices 0.9, SEO 0.9. Reports go to temporary public storage. Deployment itself is handled by Cloudflare, not Actions. |
 
 ### Static files in `public/`
 
@@ -265,7 +265,7 @@ The file is `public/resume.pdf`. The page shows the PDF and a Download PDF butto
 **嘉安 mark**
 Newsreader has no CJK glyphs, so the mark is an inline SVG of the characters, not a CJK web font (a full CJK font is several MB). The mark is 嘉安 side by side, 嘉 left of 安. Glyphs are Noto Serif SC Bold converted to SVG paths; no font loads at runtime.
 
-`src/assets/an.svg` has viewBox `0 0 1937 939` (landscape, about 2:1). Fill `#006930` sits on a wrapping `<g>`, not on each path, so the `fill="currentColor"` replace in `BaseLayout.astro` recolors both glyphs. `BaseLayout` also strips the C2PA metadata and adds `width="87" height="42"` so the mark stays header-sized in any frame painted before the stylesheet applies; the `h-(--header-mark) w-auto` class overrides them.
+`src/assets/an.svg` has viewBox `0 0 1937 939` (landscape, about 2:1). Fill `#006930` sits on a wrapping `<g>`, not on each path, so the `fill="currentColor"` replace in `BaseLayout.astro` recolors both glyphs. `BaseLayout` also strips the C2PA metadata and adds `width="87" height="42"`, which the `h-(--header-mark) w-auto` class overrides.
 
 Favicon (`public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`): 嘉安 side by side on the `#F7F6F0` rounded square, viewBox `0 0 1127 1127`. Known trade-off: 嘉 is illegible at 16px.
 
