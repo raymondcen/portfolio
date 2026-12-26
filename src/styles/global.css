@@ -16,8 +16,6 @@
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
 }
 
-/* Header: height = 2 x pad + row, on every page. The mark fills the row from sm (smaller below);
-   the mark, Back and the name share one vertical center. */
 :root {
   --header-pad: 1.75rem;
   --header-row: 3.5rem;
@@ -25,49 +23,38 @@
   @media (width >= 40rem) { --header-mark: var(--header-row); }
   --header-back: 2.25rem;
   @media (width >= 40rem) { --header-back: 3rem; }
-  /* Footer: height = 2 x pad + the 24px icons */
   --footer-pad: 1rem;
   @media (width >= 40rem) { --footer-pad: 2rem; }
-  /* Wash speed: time per pixel of element width + height. Lower is faster. */
   --wash-ms-per-px: 1.65ms;
-  /* Mobile marquee: space between the end of the text and its repeat. Speed is SPEED in src/scripts/marquee.ts */
   --marquee-gap: 3rem;
 }
 
-/* Anchors and keyboard focus land below the sticky header */
 html {
   scroll-padding-top: calc(var(--header-row) + 2 * var(--header-pad));
 }
 
-/* Alt text never shows while an image loads or if it fails. Screen readers still read it */
 img {
   color: transparent;
 }
 
 .wash {
   background-image: linear-gradient(45deg, var(--color-selected) 50%, var(--color-ink) 50%);
-  background-size: 200% 200%;                 /* the edge starts on the bottom-left corner and ends on the top-right */
-  background-position: 100% 0;                /* ink showing */
+  background-size: 200% 200%;
+  background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  /* --wash-size (width + height in px) is set per element by BaseLayout's script; 240 is the no-JS fallback */
   --wash-duration: calc(var(--wash-size, 240) * var(--wash-ms-per-px));
   transition: background-position var(--wash-duration) linear;
 }
 @media (hover: hover) {
-  .wash:hover { background-position: 0 100%; } /* green swept in */
+  .wash:hover { background-position: 0 100%; }
 }
 .wash:focus-visible { background-position: 0 100%; }
 @media (prefers-reduced-motion: reduce) {
   .wash { transition: none; }
 }
 
-/* Icon wash: the gradient fills the box and the icon (--icon, from maskIcon in src/lib/icons.ts) is its mask, since
-   SVG strokes can't use background-clip. The parent link, button or summary triggers it. The registered --wash-p
-   (0 at rest, 1 swept) is what transitions; background-position is computed from it. Icons are fixed boxes, so
-   --wash-size is a constant: 48 for 24 x 24 (the default), set 32 on 16 x 16 icons. rotate is listed for the
-   Projects accordion chevron, which flips when open. */
 @property --wash-p {
   syntax: "<number>";
   inherits: false;
@@ -89,10 +76,6 @@ img {
   .icon-wash { transition: none; }
 }
 
-/* Icon inside a .wash link (the Back chevron, project link arrows): paint the link's gradient at the icon's offset in the link, with the
-   link's duration, so one edge crosses the chevron and then the text. BaseLayout's script measures --wash-w, --wash-h,
-   --icon-x and --icon-y; without JS the fallbacks reduce it to the icon's own sweep. Because only --wash-p
-   transitions, a new measurement (font load, resize) applies at once instead of sweeping at rest. */
 .wash > .icon-wash {
   --w: var(--wash-w, var(--header-back));
   --h: var(--wash-h, var(--header-back));
@@ -105,13 +88,11 @@ img {
   transition-duration: var(--wash-duration);
 }
 
-/* Same wash on a button fill: no background-clip, so the label stays bg */
 .btn-wash {
   background-image: linear-gradient(45deg, var(--color-selected) 50%, var(--color-ink) 50%);
   background-size: 200% 200%;
   background-position: 100% 0;
   color: var(--color-bg);
-  /* BaseLayout's observer only measures .wash; the Download button is a fixed 186 x 40 box */
   --wash-size: 226;
   --wash-duration: calc(var(--wash-size, 240) * var(--wash-ms-per-px));
   transition: background-position var(--wash-duration) linear;
@@ -124,9 +105,6 @@ img {
   .btn-wash { transition: none; }
 }
 
-/* Mobile marquee (src/scripts/marquee.ts): a [data-marquee] box whose one line overflows gets .marquee and an aria-hidden
-   copy of its text. Both slide left by one copy plus the gap and repeat, so the copy lands exactly where the text began.
-   The script sets --marquee-dur. The box itself must clip: overflow hidden, nowrap, and text-overflow clip while .marquee */
 .marquee > * {
   display: inline-block;
   vertical-align: top;

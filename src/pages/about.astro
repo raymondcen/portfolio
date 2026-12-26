@@ -8,11 +8,9 @@ const about = (await getEntry('about', 'index'))!;
 const { Content } = await render(about);
 const { photos, currently } = about.data;
 const count = photos.length;
-// One photo is a plain image: no dots, arrows, carousel semantics or script
 const carousel = count > 1;
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-selected';
-// Strip cells in display order. The Listening cell carries data-np-* hooks for the live now-playing script
 const cells = currently && [
   { label: 'Listening to', ...currently.listening },
   { label: 'Watching', ...currently.watching },
@@ -57,7 +55,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
 
       {carousel && (
         <>
-          {/* Hidden until the script runs: without JS the photos still swipe and scroll natively */}
           <div data-dots hidden class="absolute bottom-2 left-1/2 flex -translate-x-1/2">
             {photos.map((_, i) => (
               <button type="button" data-dot aria-label={`Go to photo ${i + 1}`} class="dot flex cursor-pointer items-center justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-selected">
@@ -83,7 +80,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
   {cells && (
     <section aria-labelledby="currently" class="rounded-[10px] bg-panel min-[900px]:py-[22px]">
       <h2 id="currently" class="sr-only">Currently</h2>
-      {/* 2 x 2 on mobile, 4 columns on desktop, with divider lines between cells only */}
       <dl data-strip class="grid grid-cols-2 min-[900px]:grid-cols-4">
         {cells.map((cell, i) => (
           <div
@@ -96,10 +92,8 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
             ]}
           >
             <dt class="flex items-center text-xs tracking-[0.08em] text-sub uppercase min-[900px]:text-[13px]">
-              {/* The live script swaps the Listening label's text and shows the dot. Flex centers the dot on the line box;
-                  align-middle centers on the x-height, which sits low against uppercase text */}
+              {/* EXTERNAL: align-middle centers on the x-height, which sits low against uppercase text, so flex centers the dot */}
               {i === 0 && <span data-np-dot hidden class="mr-1.5 size-[7px] shrink-0 rounded-full bg-selected"></span>}
-              {/* Listening label: a scroll line, since "Listening now · {playlist}" can overflow */}
               {i === 0 ? (
                 <span data-marquee class="scroll-clip min-w-0"><span data-np-label class="scroll-text">{cell.label}</span></span>
               ) : (
@@ -107,7 +101,7 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
               )}
             </dt>
             <dd class="min-w-0">
-              {/* No url: an <a> without href is not a link or focusable, and gives the live script an element to fill */}
+              {/* EXTERNAL: an <a> without href is not a link or focusable, so a cell without a url can use the same element */}
               <a
                 href={cell.url}
                 title={cell.title}
@@ -140,11 +134,7 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
 
         function show(i) {
           active = i;
-          // At most 5 dots, centered on the active one and pinned at both ends.
-          // Dots outside the window collapse to zero width instead of hiding, so the row slides
           const start = Math.max(0, Math.min(i - 2, dots.length - 5));
-          // Three full-size dots centered on the active one. On the first or last photo they shift inward,
-          // so the two dots after the first (or before the last) match the active one
           const mid = Math.max(1, Math.min(i, last - 1));
           dots.forEach((dot, j) => {
             const out = j < start || j >= start + 5;
@@ -153,9 +143,8 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
             if (j === i) dot.setAttribute('aria-current', 'true');
             else dot.removeAttribute('aria-current');
           });
-          // No wrap-around: hide Previous on the first photo and Next on the last
           for (const [button, end] of [[prev, i === 0], [next, i === last]]) {
-            // preventScroll: a plain focus() scrolls the track into view, which cancels the smooth scroll mid-slide
+            // EXTERNAL: a plain focus() scrolls the track into view, which cancels the smooth scroll mid-slide
             if (end && document.activeElement === button) track.focus({ preventScroll: true });
             button.hidden = end;
           }
@@ -173,8 +162,7 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           e.preventDefault();
           go(active + (e.key === 'ArrowLeft' ? -1 : 1));
         });
-        // Hiding the tab mid-transition halts the smooth scroll between two photos, and the snap doesn't resume.
-        // On return, jump to the nearest photo
+        // EXTERNAL: browsers halt a smooth scroll when the tab is hidden and don't resume the snap
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible')
             track.scrollTo({ left: Math.round(track.scrollLeft / track.clientWidth) * track.clientWidth, behavior: 'instant' });
@@ -190,17 +178,12 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
   )}
   {cells && (
     <script is:inline>
-      // Live Listening cell from /api/now-playing. The server-rendered fallback stays until a fetch returns playing or recent.
-      // No aria-live: a per-minute announcement would be noise
       {
         const $ = (name) => document.querySelector(`[data-np-${name}]`);
         const [dot, label, link, title, detail] = ['dot', 'label', 'link', 'title', 'detail'].map($);
         const clips = document.querySelectorAll('.cell .scroll-clip');
         let np;
 
-        // Each line that overflows gets data-over (it scrolls), its overflow as --shift and a 30px/s duration as --dur.
-        // Fractional widths rounded up, so no sub-pixel overflow stops the scroll short of the last letter.
-        // A transform doesn't change widths, so this measures correctly even mid-scroll
         function fit() {
           for (const clip of clips) {
             const text = clip.firstElementChild;
@@ -209,19 +192,14 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
             clip.toggleAttribute('data-over', over > 0);
             text.style.setProperty('--shift', `${-over}px`);
             text.style.setProperty('--dur', `${over / 30}s`);
-            // BaseLayout's ResizeObserver can't size an inline element, so the title's wash is sized here
+            // EXTERNAL: ResizeObserver can't size an inline element, so BaseLayout's observer misses the title
             if (text.classList.contains('wash')) text.style.setProperty('--wash-size', Math.round(width + height));
           }
         }
         addEventListener('resize', fit);
-        // Measure the static cells once the web fonts have set their widths
         document.fonts.ready.then(fit);
         let timer;
 
-        // Hover scroll. At rest each line is inline text in its clip box, so the browser draws the ellipsis.
-        // 100ms into a hover, each overflowing line gets .scrolling (inline-block, no ellipsis, wash painted) and :hover
-        // slides it. On leave it eases back, and .scrolling comes off once it lands and any wash sweep back has ended,
-        // so the ellipsis returns exactly then. Desktop only: below 900px the marquee scrolls the lines instead
         const motion = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference) and (min-width: 900px)');
         for (const cell of document.querySelectorAll('.cell')) {
           let hovered, enter, leave;
@@ -239,7 +217,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           cell.addEventListener('pointerleave', () => {
             hovered = false;
             clearTimeout(enter);
-            // For lines that never moved, so no transition ends. Lines still moving wait for their transitionend
             leave = setTimeout(() => cell.querySelectorAll('.scrolling').forEach(rest), 450);
           });
           cell.addEventListener('transitionend', (e) => {
@@ -248,8 +225,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           });
         }
 
-        // Playlist link in the "Listening now" label. One element, and the label is rebuilt only when the playlist changes,
-        // so a 30s tick never drops its focus or hover. The ring is inset: the label clips anything outside its box
         const playlist = document.createElement('a');
         playlist.target = '_blank';
         playlist.rel = 'noopener noreferrer';
@@ -284,7 +259,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
             const time = document.createElement('time');
             time.dateTime = np.playedAt;
             time.textContent = ago(np.playedAt);
-            // The label is uppercase; the time keeps its lowercase "2m ago"
             time.className = 'normal-case';
             label.replaceChildren('Last played · ', time);
           }
@@ -294,15 +268,11 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           link.rel = 'noopener noreferrer';
           link.title = title.textContent = np.track;
           link.setAttribute('aria-label', `${np.track} (opens in new tab)`);
-          // The wash sits on the title text, which moves on hover. Adding .wash adds its transition while
-          // background-position jumps from the default to 100% 0, which would sweep on every load.
-          // Apply it with no transition so only hover and focus sweep
           const added = !title.classList.contains('wash');
           if (added) {
             title.style.transition = 'none';
             title.classList.add('wash');
           }
-          // fit() below sizes the wash
           if (added) {
             title.offsetWidth;
             title.style.transition = '';
@@ -312,12 +282,9 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           fit();
         }
 
-        // Keeps the last good data on a failed fetch, and recomputes the relative time either way.
-        // A failure while playing turns it into "Last played" now, so "Listening now" never sticks.
         async function tick() {
           let data;
           try {
-            // Timeout so a stalled request lands in the failure path instead of hanging
             data = await (await fetch('/api/now-playing', { signal: AbortSignal.timeout(10000) })).json();
           } catch {}
           if (data?.state === 'playing' || data?.state === 'recent') np = data;
@@ -325,7 +292,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
           if (np) render();
         }
 
-        // Poll every 30s only while visible
         function schedule() {
           clearInterval(timer);
           if (document.visibilityState === 'visible') timer = setInterval(tick, 30000);
@@ -339,7 +305,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
       }
     </script>
   )}
-  {/* Mobile auto-scroll for the strip's [data-marquee] lines */}
   <script>
     import '../scripts/marquee';
   </script>
@@ -353,9 +318,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
     display: none;
   }
 
-  /* Hit area 14 x 24 centered on the dot. Margins keep a 6px gap between dots: (dot + gap - 14) / 2 per side.
-     Out-of-window dots take no space (dot 0, gap 0), so the centered row slides as they collapse and grow.
-     Two steps: the green moves first (120ms), then the row slides and resizes (250ms) */
   .dot {
     --d: 5px;
     --g: 6px;
@@ -377,8 +339,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
     background: var(--color-selected);
   }
 
-  /* Arrows: desktop with hover only, shown while the pointer is over the photo or the carousel has keyboard focus.
-     :focus-visible, not :focus-within: a clicked arrow or dot keeps focus, which would hold the arrows after the pointer leaves */
   .arrow {
     opacity: 0;
     pointer-events: none;
@@ -397,27 +357,18 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
     .dot, .dot > span, .arrow { transition: none; }
   }
 
-  /* Currently cells: hovering a cell slides each overflowing line left at 30px/s until its end shows, then it stops.
-     Each line is a clip box (.scroll-clip) around its text (.scroll-text). At rest, and without JS, the text is inline
-     and the browser draws the ellipsis. The script adds .scrolling to an overflowing line while it scrolls: the text
-     becomes an inline-block, which transform can move (smooth in Chrome, unlike text-indent under background-clip: text),
-     and the ellipsis is off, since a native one would hide the whole inline-block. The wash lives on the title text
-     so its gradient moves with it. The script sets --shift and --dur. Leaving eases back to the start */
   .scroll-clip {
     display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  /* The title link shrinks to its text, up to the cell width */
   a.scroll-clip {
     display: inline-block;
   }
-  /* .marquee: the mobile loop (src/scripts/marquee.ts) */
   .scroll-clip:is(.scrolling, .marquee) {
     text-overflow: clip;
   }
-  /* Lists background-position so the title's wash keeps its sweep (0s on lines without one) */
   .scroll-text {
     transition: transform 400ms ease-out, background-position var(--wash-duration, 0s) linear;
   }
@@ -425,13 +376,11 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
     display: inline-block;
     vertical-align: top;
   }
-  /* Firefox draws no ellipsis on background-clip: text, so an overflowing line's wash (title text, playlist link)
-     paints plain ink at rest, which looks the same. The gradient returns while the line scrolls or has focus */
+  /* EXTERNAL: Firefox draws no ellipsis on background-clip: text, so an overflowing wash paints plain ink at rest */
   .scroll-clip[data-over]:not(.scrolling, .marquee, :focus-within) :global(.wash) {
     background-image: none;
     color: var(--color-ink);
   }
-  /* The wash link's hover and focus sweep its text, not the link box */
   @media (hover: hover) {
     a:hover > .wash { background-position: 0 100%; }
   }
@@ -446,8 +395,6 @@ const arrow = `arrow absolute top-1/2 flex h-22 w-10 -translate-y-1/2 cursor-poi
     .scroll-text { transition: none; }
   }
 
-  /* Desktop: the bio matches the photo's top and height. Size containment drops its content height,
-     so the row's height comes from the photo and the bio stretches to it, scrolling if the text ever outgrows it */
   @media (min-width: 900px) {
     .bio {
       contain: size;

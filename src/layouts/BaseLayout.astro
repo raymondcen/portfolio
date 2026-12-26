@@ -8,26 +8,24 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  lockViewport?: boolean; // at 900px and up, lock the page to the viewport so only inner panels scroll
+  /** At 900px and up, lock the page to the viewport so only inner panels scroll */
+  lockViewport?: boolean;
 }
 
 const { title, description, noindex = false, lockViewport = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const isHome = Astro.url.pathname.replace(/\/+$/, '') === '';
 
-// Strip the C2PA metadata and hardcoded fill so the glyph follows currentColor
 const an = anSvg
   .replace(/<metadata>[\s\S]*?<\/metadata>/, '')
   .replace(/ xmlns:c2pa="[^"]*"/, '')
   .replace(/fill="[^"]*"/, 'fill="currentColor"')
-  // width/height keep it header-sized in any frame painted before the stylesheet applies; the class overrides them
   .replace('<svg', '<svg aria-hidden="true" width="87" height="42" class="block h-(--header-mark) w-auto"');
 
 const focusRing = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-selected';
 
 const socials = [
   { label: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/rcen/' },
-  // Spam protection: the address is never in the HTML. The footer script joins the parts.
   { label: 'Email', icon: 'mail', email: { user: 'contact', domain: 'rcen.dev' } },
   { label: 'GitHub', icon: 'github', href: 'https://github.com/raymondcen' },
 ] satisfies { label: string; icon: LucideName; href?: string; email?: { user: string; domain: string } }[];
@@ -65,7 +63,7 @@ const socials = [
         <span title='"blessed peace"' class="justify-self-start select-none pr-4 text-selected sm:pr-0" set:html={an} />
       ) : (
         <a href="/" class={`wash flex items-center gap-1 justify-self-start pr-4 text-lg leading-none sm:pr-0 sm:text-2xl ${focusRing}`}>
-          {/* Negative margins trim the empty side padding in the chevron's 24-unit viewBox */}
+          {/* EXTERNAL: Lucide's chevron has empty side padding in its 24-unit viewBox, trimmed by the negative margins */}
           <span class="icon-wash -mx-2 size-(--header-back)" style={maskIcon('chevron-left')} aria-hidden="true"></span>
           Back
         </a>
@@ -107,13 +105,10 @@ const socials = [
     </footer>
 
     <script is:inline>
-      // Constant wash speed: give each .wash its width + height so its duration scales with the distance swept.
-      // Observing keeps it right through resizes, wrapping, the late web font and hidden blocks being shown.
       {
         const washObserver = new ResizeObserver((entries) => {
           for (const { target, borderBoxSize: [box] } of entries) {
             target.style.setProperty('--wash-size', Math.round(box.inlineSize + box.blockSize));
-            // An icon inside the link (the Back chevron) paints the link's gradient at its own offset, so one edge crosses both
             const icon = target.querySelector('.icon-wash');
             if (icon) {
               const link = target.getBoundingClientRect();
@@ -127,7 +122,6 @@ const socials = [
         });
         for (const el of document.querySelectorAll('.wash')) washObserver.observe(el);
       }
-      // Join the email parts so the address never appears in the built HTML. Without JS the item stays hidden.
       for (const li of document.querySelectorAll('[data-email-user]')) {
         li.querySelector('a').href = `mailto:${li.dataset.emailUser}@${li.dataset.emailDomain}`;
         li.hidden = false;

@@ -12,7 +12,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
-  /* Same as home: main gets its height from flex, so as a one-cell grid its row stretches and the content centers in it. */
+  /* EXTERNAL: a percentage height can't resolve against main's flex-given height, so a one-cell grid stretches its row and centers the content */
   :global(main:has(> .not-found)) {
     display: grid;
   }

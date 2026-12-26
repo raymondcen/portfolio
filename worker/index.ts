@@ -1,5 +1,3 @@
-// Serves /api/* (run_worker_first). Everything else is static assets.
-
 type NowPlaying = {
   state: 'playing' | 'recent';
   track: string;
@@ -23,7 +21,6 @@ type SpotifyContext = { type: string; uri: string } | null;
 
 const API = 'https://api.spotify.com/v1/me/player';
 
-// Spotify calls give up after 5s so a stalled upstream returns 503 instead of hanging the request
 const timeout = () => AbortSignal.timeout(5000);
 
 let token: { value: string; expires: number } | null = null;
@@ -63,10 +60,9 @@ function shape(
   };
 }
 
-// Playlist names by id, kept for the isolate's life. Only successes are kept, so a failure retries next time
 const playlists = new Map<string, string>();
 
-// Null when Spotify won't return it (Spotify-owned playlists 404 for new apps) or the call fails; the label then has no playlist
+// EXTERNAL: Spotify returns 404 to new apps for the playlists it owns
 async function playlistName(id: string, headers: HeadersInit): Promise<string | null> {
   if (playlists.has(id)) return playlists.get(id)!;
   try {
@@ -81,13 +77,10 @@ async function playlistName(id: string, headers: HeadersInit): Promise<string | 
   }
 }
 
-// Last track the Worker saw, so a pause survives Spotify dropping the session.
-// "at" is when playing started, or the pause timestamp.
 type Last = Omit<NowPlaying, 'state' | 'playedAt'> & { playing: boolean; at: number };
 
 const kvError = (err: unknown) => console.error('kv failed:', err instanceof Error ? err.message : err);
 
-// KV failures are logged and ignored so the endpoint never depends on them
 async function recall(env: Env): Promise<Last | null> {
   try {
     return await env.NOW_PLAYING.get<Last>('last', 'json');
@@ -97,7 +90,6 @@ async function recall(env: Env): Promise<Last | null> {
   }
 }
 
-// Writes only when the track or the playing flag changed, to keep writes low
 async function remember(env: Env, np: NowPlaying, playing: boolean, at: number): Promise<void> {
   try {
     const last = await env.NOW_PLAYING.get<Last>('last', 'json');
@@ -109,7 +101,6 @@ async function remember(env: Env, np: NowPlaying, playing: boolean, at: number):
   }
 }
 
-// Current track, saved to KV. Null when nothing is playing or paused (204, episode, ad).
 async function current(env: Env, headers: HeadersInit): Promise<NowPlaying | null> {
   const res = await fetch(`${API}/currently-playing`, { headers, signal: timeout() });
   if (res.status === 200) {
@@ -123,7 +114,6 @@ async function current(env: Env, headers: HeadersInit): Promise<NowPlaying | nul
       const np = data.is_playing
         ? shape('playing', data.item, data.context, null)
         : shape('recent', data.item, data.context, new Date(data.timestamp).toISOString());
-      // The page shows the playlist only while playing
       if (data.is_playing && np.playlistId) np.playlistName = await playlistName(np.playlistId, headers);
       await remember(env, np, data.is_playing, data.is_playing ? Date.now() : data.timestamp);
       return np;
@@ -139,7 +129,6 @@ async function nowPlaying(env: Env): Promise<NowPlaying> {
   const np = await current(env, headers);
   if (np) return np;
 
-  // No track now: the newer of the stored track and recently-played wins
   const [stored, recent] = await Promise.all([recall(env), fetch(`${API}/recently-played?limit=1`, { headers, signal: timeout() })]);
   if (!recent.ok) throw new Error(`recently-played ${recent.status}`);
   const data = (await recent.json()) as {
@@ -162,8 +151,7 @@ function json(body: unknown, status: number, maxAge: number): Response {
   });
 }
 
-// The edge copy keeps its short max-age; browsers get no-store. On cache hits Cloudflare's zone
-// Browser Cache TTL rewrote max-age to 4h, which pinned an old track in the browser
+// EXTERNAL: Cloudflare's zone Browser Cache TTL rewrote max-age to 4h on cache hits, which pinned an old track in the browser
 function noStore(res: Response): Response {
   const out = new Response(res.body, res);
   out.headers.set('Cache-Control', 'no-store');
@@ -197,7 +185,6 @@ export default {
     return noStore(res);
   },
 
-  // Cron: keeps KV current while nobody is on the site. Never touches the edge cache.
   async scheduled(_controller, env): Promise<void> {
     try {
       await current(env, { Authorization: `Bearer ${await accessToken(env)}` });

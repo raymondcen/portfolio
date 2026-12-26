@@ -1,6 +1,8 @@
-// One-time: get a Spotify refresh token and save it to .dev.vars.
-// Requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in .dev.vars and
-// http://127.0.0.1:8888/callback as a redirect URI on the Spotify app.
+/**
+ * One-time: get a Spotify refresh token and save it to .dev.vars.
+ * Requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in .dev.vars and
+ * http://127.0.0.1:8888/callback as a redirect URI on the Spotify app.
+ */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';

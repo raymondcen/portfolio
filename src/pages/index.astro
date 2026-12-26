@@ -16,7 +16,6 @@ const focusRing = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offs
   description="Computer Science student at Oregon State University focused on data science and machine learning. Projects, experience and contact info."
 >
   <h1 class="sr-only">Raymond Cen</h1>
-  {/* Extra bottom padding = header height minus footer height (2 x --footer-pad + 24px icons), so the nav centers in the viewport, not just in main */}
   <nav aria-label="Main" class="grid place-items-center px-6 pt-8 pb-[calc(2rem+var(--header-row)+2*var(--header-pad)-2*var(--footer-pad)-1.5rem)]">
     <ul class="text-center text-5xl/[1.55] font-medium sm:text-6xl/[1.55]">
       {links.map(({ label, href }) => (
@@ -29,7 +28,7 @@ const focusRing = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offs
 </BaseLayout>
 
 <style>
-  /* main gets its height from flex, so a percentage height can't fill it. As a one-cell grid its row stretches to main's height and the nav centers in it. */
+  /* EXTERNAL: a percentage height can't resolve against main's flex-given height, so a one-cell grid stretches its row and centers the nav */
   :global(main:has(> nav[aria-label="Main"])) {
     display: grid;
   }
