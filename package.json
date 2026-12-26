@@ -10,6 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "lint:comments": "node --test scripts/lint-comments.test.mjs && node scripts/lint-comments.mjs",
     "spotify:auth": "node scripts/spotify-auth.mjs",
     "full-prev": "npm run build && npx wrangler dev"
   },
